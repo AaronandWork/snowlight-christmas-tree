@@ -7,7 +7,7 @@ async function derive(token, answer, salt) {
 }
 async function patchTree(key, packet) {
   const bytes=new Uint8Array(packet);
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v7')},key,bytes.slice(12));
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v9')},key,bytes.slice(12));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
 async function unwrap(token, answer, params, cipher, patch) {
@@ -84,7 +84,7 @@ function deadline(p,ms,label){
   return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),ms)})]).finally(()=>clearTimeout(timer));
 }
 
-const resourceBytes=Object.freeze({"card-0.bin":240000,"card-1.bin":240000,"card-2.bin":240000,"card-3.bin":240000,"card-4.bin":235321,"params.json":74,"tree-v7.bin":24205});
+const resourceBytes=Object.freeze({"card-0.bin":240000,"card-1.bin":240000,"card-2.bin":240000,"card-3.bin":240000,"card-4.bin":235321,"params.json":74,"tree-v9.bin":24169});
 function makeGiftMeter(sizes,render){
   const keys=Object.keys(sizes),total=keys.reduce((s,k)=>s+sizes[k],0),bytes={};
   const finished=new Set();
@@ -97,10 +97,11 @@ function makeGiftMeter(sizes,render){
     render(all?100:Math.min(99,Math.floor(count*100/total)),all);
   };
 }
+function verifyPartLength(name,n){if(resourceBytes[name]&&n!==resourceBytes[name])throw new Error('gift-part-size');}
 async function readGiftBody(name,r,report){
   if(name.endsWith('.json')){const v=await r.json();report(name,resourceBytes[name],true);return v}
   if(!r.body||typeof r.body.getReader!=='function'){
-    const v=await r.arrayBuffer();report(name,v.byteLength,true);return v;
+    const v=await r.arrayBuffer();verifyPartLength(name,v.byteLength);report(name,v.byteLength,true);return v;
   }
   const reader=r.body.getReader(),chunks=[];let size=0;
   try{
@@ -110,6 +111,7 @@ async function readGiftBody(name,r,report){
       chunks.push(p.value);size+=p.value.byteLength;report(name,size,false);
     }
   }finally{reader.releaseLock();}
+  verifyPartLength(name,size);
   const v=new Uint8Array(size);let offset=0;
   for(const c of chunks){v.set(c,offset);offset+=c.byteLength}
   report(name,size,true);return v.buffer;
@@ -134,7 +136,7 @@ async function packedGift(report){
   const part=name=>getGiftPart(name,undefined,undefined,report);
   const params=await part('params.json');
   if(!Number.isInteger(params.count)||params.count<1||params.count>12)throw new Error('bad payload');
-  const [patch,...chunks]=await Promise.all([part('tree-v7.bin'),...Array.from({length:params.count},(_,i)=>part('card-'+i+'.bin'))]);
+  const [patch,...chunks]=await Promise.all([part('tree-v9.bin'),...Array.from({length:params.count},(_,i)=>part('card-'+i+'.bin'))]);
   const length=chunks.reduce((n,b)=>n+b.byteLength,0);
   if(length<1024||length>8*1024*1024||patch.byteLength<28)throw new Error('bad payload');
   const cipher=new Uint8Array(length);
@@ -154,8 +156,9 @@ if(typeof document!=='undefined'){
   const token=location.hash.slice(1);
   let payload,giftFrame;
   const soundtrack=giftMusic(()=>giftFrame);
-  const meter=document.getElementById('giftDownload'),bar=meter.querySelector('progress'),pct=meter.querySelector('output'),label=meter.querySelector('label');
+  const meter=document.getElementById('giftDownload'),bar=meter?.querySelector('progress'),pct=meter?.querySelector('output'),label=meter?.querySelector('label');
   function renderMeter(n,done){
+    if(!meter)return;
     meter.hidden=false;bar.value=n;pct.value=n+'%';
     label.textContent=done?'礼物已下载':'正在下载礼物';
   }
@@ -166,7 +169,7 @@ if(typeof document!=='undefined'){
     renderMeter(0,false);
     const track=makeGiftMeter(resourceBytes,renderMeter);
     const request=packedGift((...parts)=>{if(payload===request)track(...parts)}).catch(e=>{
-      if(payload===request){payload=undefined;meter.hidden=true}throw e;
+      if(payload===request){payload=undefined;if(meter)meter.hidden=true}throw e;
     });
     payload=request;return request;
   }
@@ -209,9 +212,9 @@ if(typeof document!=='undefined'){
       try {
         let data;
         try{data=await deadline(warmGift(),23800,'gift-network-timeout');}
-        catch{payload=undefined;meter.hidden=true;update('network-error','礼物没传过来。检查网络后可再点一次「打开礼物」。');return}
+        catch{payload=undefined;if(meter)meter.hidden=true;update('network-error','礼物没传过来。检查网络后可再点一次「打开礼物」。');return}
         finally{clearTimeout(networkHint);}
-        meter.hidden=true;
+        if(meter)meter.hidden=true;
         update('decrypt','正在拆开礼物…');
         let html;
         try{html=await deadline(unwrap(token,input.value.trim(),data.params,data.cipher,data.patch),9800,'gift-decrypt-timeout')}
