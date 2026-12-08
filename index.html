@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090609">
 <meta name="description" content="打开一只礼盒，看一棵由星尘凝成的圣诞树。">
-<title>雪夜来信 · A Christmas in Dust</title><link rel="stylesheet" href="style.css?v=7.0"><script defer src="tree.js?v=7.0"></script>
+<title>雪夜来信 · A Christmas in Dust</title><link rel="stylesheet" href="style.css?v=8.1"><script defer src="tree.js?v=8.1"></script>
 </head>
 <body>
 <main id="scene">
@@ -12,12 +12,11 @@
  <section id="greeting" aria-label="圣诞祝福">
  <div class="en">Merry Christmas</div><p class="to">致亲爱的你</p>
  </section>
- <div class="dock">
- <div class="controls" role="group" aria-label="场景控制">
- <button id="replay" type="button" aria-label="跳过开场">跳过</button>
- <button id="pause" type="button" aria-label="暂停动效" title="暂停动效"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M9 6v12m6-12v12"/></svg></button>
- <button id="letter" type="button" aria-label="打开圣诞来信" title="打开来信"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="m5 8 7 5 7-5"/></svg></button>
- </div></div>
+ <nav class="dock" aria-label="场景控制">
+ <button id="replay" type="button" aria-label="跳过开场" data-action="skip"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="replay-mark" d="M19.3 11.7A7.3 7.3 0 1 1 12 4.4a7.1 7.1 0 0 1 5.4 2.45l1.6 1.76M19.1 3.8v4.9h-4.8"/><path class="skip-mark" d="m6.5 6 8.4 6-8.4 6zm12-1v14"/></svg><span id="replayLabel">跳过</span></button>
+ <span class="dock-jewel" aria-hidden="true">✧</span>
+ <button id="letter" type="button" aria-label="打开圣诞来信"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 6.4h16.8v11.2H3.6zM4 6.9l8 6 8-6"/></svg><span>来信</span></button>
+ </nav>
  <p id="status" class="sr" aria-live="polite"></p><noscript>请启用 JavaScript 查看雪夜来信。</noscript>
 </main>
 <dialog id="note" aria-labelledby="greetTitle"><form method="dialog"><button aria-label="关闭来信" class="close">×</button></form><span class="stamp">✧</span><div class="en">Merry Christmas</div><h2 id="greetTitle">致亲爱的你</h2><p>愿这个冬天，温柔比雪先到。<br>愿你所念的人，恰好也在念你。</p></dialog>
