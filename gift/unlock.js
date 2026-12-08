@@ -98,9 +98,10 @@ function makeGiftMeter(sizes,render){
   };
 }
 function verifyPartLength(name,n){if(resourceBytes[name]&&n!==resourceBytes[name])throw new Error('gift-part-size');}
-async function readGiftBody(name,r,report){
-  if(name.endsWith('.json')){const v=await r.json();report(name,resourceBytes[name],true);return v}
+async function readGiftBody(name,r,report,beat=()=>{}){
+  if(name.endsWith('.json')){const v=await r.json();beat();report(name,resourceBytes[name],true);return v}
   if(!r.body||typeof r.body.getReader!=='function'){
+    beat(90000);
     const v=await r.arrayBuffer();verifyPartLength(name,v.byteLength);report(name,v.byteLength,true);return v;
   }
   const reader=r.body.getReader(),chunks=[];let size=0;
@@ -108,7 +109,7 @@ async function readGiftBody(name,r,report){
     for(;;){
       const p=await reader.read();if(p.done)break;
       if(!p.value?.byteLength)continue;
-      chunks.push(p.value);size+=p.value.byteLength;report(name,size,false);
+      chunks.push(p.value);size+=p.value.byteLength;beat();report(name,size,false);
     }
   }finally{reader.releaseLock();}
   verifyPartLength(name,size);
@@ -116,24 +117,41 @@ async function readGiftBody(name,r,report){
   for(const c of chunks){v.set(c,offset);offset+=c.byteLength}
   report(name,size,true);return v.buffer;
 }
-async function getGiftPart(name,limits=[8500,10500],fetcher=fetch,report=()=>{}){
-
+async function getGiftPart(name,limits=[17000,25000],fetcher=fetch,report=()=>{}){
   for(let i=0;i<limits.length;i++){
-    const ctrl=new AbortController();
-    report(name,0,false);
+    const ctrl=new AbortController();let timer,active=true;
+    const reportIfActive=(...parts)=>{if(active)report(...parts)};
+    let fail;
+    const idle=new Promise((_,reject)=>{fail=reject});
+    const beat=(delay=limits[i])=>{
+      if(!active)return;
+      clearTimeout(timer);
+      timer=setTimeout(()=>fail(new Error('gift-download-idle')),delay);
+    };
+    reportIfActive(name,0,false);beat();
     try{
-      return await deadline((async()=>{
+      const read=(async()=>{
         const r=await fetcher('./'+name,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:i?'reload':'default'});
         if(!r.ok)throw new Error('gift-http');
-        return await readGiftBody(name,r,report);
-      })(),limits[i],'gift-network-timeout');
+        beat();return await readGiftBody(name,r,reportIfActive,beat);
+      })();
+      return await Promise.race([read,idle]);
     }catch(e){
       if(i===limits.length-1)throw e;
-    }finally{ctrl.abort()}
+    }finally{active=false;clearTimeout(timer);ctrl.abort()}
   }
 }
+const downloadedGiftParts=new Map();
 async function packedGift(report){
-  const part=name=>getGiftPart(name,undefined,undefined,report);
+  const part=async name=>{
+    if(downloadedGiftParts.has(name)){
+      report(name,resourceBytes[name],true);
+      return downloadedGiftParts.get(name);
+    }
+    const data=await getGiftPart(name,undefined,undefined,report);
+    downloadedGiftParts.set(name,data);
+    return data;
+  };
   const params=await part('params.json');
   if(!Number.isInteger(params.count)||params.count<1||params.count>12)throw new Error('bad payload');
   const [patch,...chunks]=await Promise.all([part('tree-v9.bin'),...Array.from({length:params.count},(_,i)=>part('card-'+i+'.bin'))]);
@@ -208,10 +226,10 @@ if(typeof document!=='undefined'){
       ev.preventDefault();if(btn.disabled)return;
       soundtrack.prime();btn.disabled=true;
       update('network','正在取回礼物…');
-      let networkHint=setTimeout(()=>update('network-slow','网络有点慢，正在等礼物送到…'),6300);
+      let networkHint=setTimeout(()=>update('network-slow','网络有点慢，下载会继续，不用重新点…'),6300);
       try {
         let data;
-        try{data=await deadline(warmGift(),23800,'gift-network-timeout');}
+        try{data=await warmGift();}
         catch{payload=undefined;if(meter)meter.hidden=true;update('network-error','礼物没传过来。检查网络后可再点一次「打开礼物」。');return}
         finally{clearTimeout(networkHint);}
         if(meter)meter.hidden=true;
