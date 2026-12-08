@@ -7,7 +7,7 @@ async function derive(token, answer, salt) {
 }
 async function patchTree(key, packet) {
   const bytes=new Uint8Array(packet);
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v6')},key,bytes.slice(12));
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v7')},key,bytes.slice(12));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
 async function unwrap(token, answer, params, cipher, patch) {
@@ -79,9 +79,37 @@ function giftMusic(frame) {
   return {prime,enable,warm};
 }
 
+function deadline(p,ms,label){
+  let timer;
+  return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),ms)})]).finally(()=>clearTimeout(timer));
+}
+async function getGiftPart(name,limits=[8500,10500],fetcher=fetch){
+  for(let i=0;i<limits.length;i++){
+    const ctrl=new AbortController();
+    try{
+      return await deadline((async()=>{
+        const r=await fetcher('./'+name,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:i?'reload':'default'});
+        if(!r.ok)throw new Error('gift-http');
+        return name.endsWith('.json')?await r.json():await r.arrayBuffer();
+      })(),limits[i],'gift-network-timeout');
+    }catch(e){
+      if(i===limits.length-1)throw e;
+    }finally{ctrl.abort()}
+  }
+}
+async function packedGift(){
+  const params=await getGiftPart('params.json');
+  if(!Number.isInteger(params.count)||params.count<1||params.count>12)throw new Error('bad payload');
+  const [patch,...chunks]=await Promise.all([getGiftPart('tree-v7.bin'),...Array.from({length:params.count},(_,i)=>getGiftPart('card-'+i+'.bin'))]);
+  const length=chunks.reduce((n,b)=>n+b.byteLength,0);
+  if(length<1024||length>8*1024*1024||patch.byteLength<28)throw new Error('bad payload');
+  const cipher=new Uint8Array(length);
+  let offset=0;
+  for(const buf of chunks){cipher.set(new Uint8Array(buf),offset);offset+=buf.byteLength}
+  return {params,cipher,patch};
+}
 if(typeof document!=='undefined'){
-  const form=document.querySelector('form'), input=form.querySelector('input'), btn=form.querySelector('button'), status=document.querySelector('[role=status]');
-  const main=document.querySelector('main');
+  const form=document.querySelector('form'),input=form.querySelector('input'),btn=form.querySelector('button'),status=document.querySelector('[role=status]'),main=document.querySelector('main');
   let state=8655;
   const seeded=()=>((state=(16807*state)%2147483647)/2147483647);
   for(let j=0;j<52;j++){
@@ -90,42 +118,73 @@ if(typeof document!=='undefined'){
     main.prepend(dot);
   }
   const token=location.hash.slice(1);
-  async function get(name) {
-    const r=await fetch('./'+name,{credentials:'omit',referrerPolicy:'no-referrer'});
-    if(!r.ok)throw new Error('network');
-    return name.endsWith('.json')?r.json():r.arrayBuffer();
-  }
-  let payload, giftFrame;
+  let payload,giftFrame;
   const soundtrack=giftMusic(()=>giftFrame);
-  async function load() {
-    const params=await get('params.json');
-    if(!Number.isInteger(params.count)||params.count<1||params.count>20)throw new Error('bad payload');
-    const [patch,...chunks]=await Promise.all([get('tree-v6.bin'),...Array.from({length:params.count},(_,i)=>get('card-'+i+'.bin'))]);
-    const cipher=new Uint8Array(chunks.reduce((n,b)=>n+b.byteLength,0));
-    let offset=0;
-    for(const buf of chunks){cipher.set(new Uint8Array(buf),offset);offset+=buf.byteLength}
-    return {params,cipher,patch};
+  const hint='请用这个完整链接在系统浏览器里打开。';
+  function update(key,label){status.dataset.stage=key;status.textContent=label;}
+  function warmGift(){
+    if(payload)return payload;
+    const request=packedGift().catch(e=>{if(payload===request)payload=undefined;throw e});
+    payload=request;return request;
+  }
+  async function openFrame(html,alternate){
+    const f=document.createElement('iframe');
+    f.title='圣诞礼物';f.setAttribute('sandbox','allow-scripts allow-modals');f.setAttribute('allow','autoplay');f.referrerPolicy='no-referrer';
+    let obj, onMessage, accepted=false;
+    try{
+      const ready=new Promise(resolve=>{
+        onMessage=e=>{if(e.source===f.contentWindow&&e.data?.type==='gift-scene-ready')resolve()};
+        window.addEventListener('message',onMessage);
+      });
+      if(alternate){
+        obj=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));f.src=obj;
+      }else f.srcdoc=html;
+      giftFrame=f;
+      document.body.append(f);
+      await deadline(ready,alternate?6500:5200,'gift-scene-timeout');
+      accepted=true;
+      f.classList.add('ready');main.remove();f.focus();
+      soundtrack.enable();
+    }finally{
+      window.removeEventListener('message',onMessage);
+      if(!accepted){giftFrame=undefined;f.remove()}
+      if(obj)URL.revokeObjectURL(obj);
+    }
   }
   if(!/^[A-Za-z0-9_-]{32}$/.test(token)){
-    status.textContent='这个链接不完整，请从收到的消息里重新打开。';btn.disabled=true;input.disabled=true;
-  } else {
+    update('link','这个链接不完整，请从收到的消息里重新打开。');btn.disabled=true;input.disabled=true;
+  }else if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream||!globalThis.AbortController){
+    update('browser','这个浏览器打不开礼物。'+hint);btn.disabled=true;
+  }else{
+    warmGift().catch(()=>{});
     soundtrack.warm();
     form.addEventListener('submit',async ev=>{
-    ev.preventDefault(); if(btn.disabled)return;
-    if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream){status.textContent='请复制完整链接，用较新的浏览器打开。';return}
-    soundtrack.prime();
-    btn.disabled=true;status.textContent='正在拆开礼物…';
-    try{
-      try {payload??=load();await payload} catch(e){payload=undefined;status.textContent='礼物还没载入，请再试一次。';return}
-      const {params,cipher,patch}=await payload;
-      let html;
-      try {html=await unwrap(token,input.value.trim(),params,cipher,patch)}
-      catch(e){status.textContent=e.name==='OperationError'?'答案不对，再试一次。':'礼物暂时打不开，请换个浏览器再试。';input.focus();input.select();return}
-      const f=document.createElement('iframe');giftFrame=f;
-      f.title='圣诞礼物';f.setAttribute('sandbox','allow-scripts allow-modals');f.setAttribute('allow','autoplay');f.referrerPolicy='no-referrer';
-      f.addEventListener('load',()=>{f.classList.add('ready');main.remove();f.focus();soundtrack.enable()},{once:true});
-      input.value='';f.srcdoc=html;document.body.append(f);
-    }finally {btn.disabled=false}
+      ev.preventDefault();if(btn.disabled)return;
+      soundtrack.prime();btn.disabled=true;
+      update('network','正在取回礼物…');
+      let networkHint=setTimeout(()=>update('network-slow','网络有点慢，正在等礼物送到…'),6300);
+      try {
+        let data;
+        try{data=await deadline(warmGift(),23800,'gift-network-timeout');}
+        catch{payload=undefined;update('network-error','礼物没传过来。检查网络后可再点一次「打开礼物」。');return}
+        finally{clearTimeout(networkHint);}
+        update('decrypt','正在拆开礼物…');
+        let html;
+        try{html=await deadline(unwrap(token,input.value.trim(),data.params,data.cipher,data.patch),9800,'gift-decrypt-timeout')}
+        catch(e){
+          if(e.name==='OperationError')update('answer','答案不对，再试一次。');
+          else update('decrypt-error','礼物没能拆开。可以再试一次，或换个浏览器。');
+          input.focus();input.select();return;
+        }
+        update('scene','正在点亮圣诞树…');
+        try{await openFrame(html,false)}
+        catch{
+          update('scene-fallback','正在换一种方式打开礼物…');
+          try{await openFrame(html,true)}
+          catch{update('scene-error','圣诞树没能启动。'+hint);return}
+        }
+        input.value='';
+      }finally{clearTimeout(networkHint);btn.disabled=false;}
     });
   }
 }
