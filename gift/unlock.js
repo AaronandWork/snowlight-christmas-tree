@@ -5,21 +5,21 @@ async function derive(token, answer, salt) {
   const seed=await crypto.subtle.importKey('raw',enc.encode(token+':'+answer),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},seed,{name:'AES-GCM',length:256},false,['decrypt']);
 }
-async function patchTree(key, packet) {
+const giftSalt="b1+tX2JCGIoR9RMLkHXu8A==";
+async function decryptPacket(key,packet,label){
   const bytes=new Uint8Array(packet);
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v9')},key,bytes.slice(12));
-  return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode(label)},key,bytes.slice(12));
 }
-async function unwrap(token, answer, params, cipher, patch) {
-  const key=await derive(token,answer,from64(params.salt));
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(params.iv),additionalData:enc.encode('holiday-gift-v1')},key,cipher);
+async function unwrap(token,answer,packet){
+  const key=await derive(token,answer,from64(giftSalt));
+  const data=await decryptPacket(key,packet,'holiday-gift-scene-v13');
   const html=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  const script=await patchTree(key,patch);
-  const marker='</script>\n<script>\n';
-  const start=html.indexOf(marker,html.indexOf('id="gift-assets"'));
-  const end=html.lastIndexOf('</script>');
-  if(start<0||end<=start)throw new Error('gift structure');
-  return (html.slice(0,start+marker.length)+script+html.slice(end)).replace('<html lang="zh-CN">','<html lang="zh-CN" data-hosted-gift>');
+  return {html,key};
+}
+function photoDataUrl(bytes){
+  const view=new Uint8Array(bytes);let binary='';
+  for(let i=0;i<view.length;i+=8192)binary+=String.fromCharCode(...view.subarray(i,i+8192));
+  return 'data:image/jpeg;base64,'+btoa(binary);
 }
 function giftMusic(frame) {
   let audio, clip, source, gainNode, decode, encoded, at=0, offset=0, muted=false, authorized=false;
@@ -62,7 +62,7 @@ function giftMusic(frame) {
     if(!Context)return;
     try{
       if(!audio){audio=new Context();audio.addEventListener('statechange',play)}
-      prepare();audio.resume().then(play,()=>{});
+      if(authorized)prepare();audio.resume().then(play,()=>{});
     }catch{}
   }
   function enable(){
@@ -84,19 +84,7 @@ function deadline(p,ms,label){
   return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),ms)})]).finally(()=>clearTimeout(timer));
 }
 
-const resourceBytes=Object.freeze({"card-0.bin":240000,"card-1.bin":240000,"card-2.bin":240000,"card-3.bin":240000,"card-4.bin":235321,"params.json":74,"tree-v9.bin":24169});
-function makeGiftMeter(sizes,render){
-  const keys=Object.keys(sizes),total=keys.reduce((s,k)=>s+sizes[k],0),bytes={};
-  const finished=new Set();
-  return (name,n,done)=>{
-    if(!Object.prototype.hasOwnProperty.call(sizes,name))return;
-    bytes[name]=Math.min(n,sizes[name]);
-    if(done)finished.add(name);else finished.delete(name);
-    const all=finished.size===keys.length;
-    const count=keys.reduce((s,k)=>s+(bytes[k]||0),0);
-    render(all?100:Math.min(99,Math.floor(count*100/total)),all);
-  };
-}
+const resourceBytes=Object.freeze({"photo-v13-1.bin":63258,"photo-v13-2.bin":61365,"photo-v13-3.bin":89112,"photo-v13-4.bin":71968,"photo-v13-5.bin":68895,"photo-v13-6.bin":61239,"scene-v13.bin":68840});
 function verifyPartLength(name,n){if(resourceBytes[name]&&n!==resourceBytes[name])throw new Error('gift-part-size');}
 async function readGiftBody(name,r,report,beat=()=>{}){
   if(name.endsWith('.json')){const v=await r.json();beat();report(name,resourceBytes[name],true);return v}
@@ -141,27 +129,6 @@ async function getGiftPart(name,limits=[17000,25000],fetcher=fetch,report=()=>{}
     }finally{active=false;clearTimeout(timer);ctrl.abort()}
   }
 }
-const downloadedGiftParts=new Map();
-async function packedGift(report){
-  const part=async name=>{
-    if(downloadedGiftParts.has(name)){
-      report(name,resourceBytes[name],true);
-      return downloadedGiftParts.get(name);
-    }
-    const data=await getGiftPart(name,undefined,undefined,report);
-    downloadedGiftParts.set(name,data);
-    return data;
-  };
-  const params=await part('params.json');
-  if(!Number.isInteger(params.count)||params.count<1||params.count>12)throw new Error('bad payload');
-  const [patch,...chunks]=await Promise.all([part('tree-v9.bin'),...Array.from({length:params.count},(_,i)=>part('card-'+i+'.bin'))]);
-  const length=chunks.reduce((n,b)=>n+b.byteLength,0);
-  if(length<1024||length>8*1024*1024||patch.byteLength<28)throw new Error('bad payload');
-  const cipher=new Uint8Array(length);
-  let offset=0;
-  for(const buf of chunks){cipher.set(new Uint8Array(buf),offset);offset+=buf.byteLength}
-  return {params,cipher,patch};
-}
 if(typeof document!=='undefined'){
   const form=document.querySelector('form'),input=form.querySelector('input'),btn=form.querySelector('button'),status=document.querySelector('[role=status]'),main=document.querySelector('main');
   let state=8655;
@@ -172,25 +139,43 @@ if(typeof document!=='undefined'){
     main.prepend(dot);
   }
   const token=location.hash.slice(1);
-  let payload,giftFrame;
+  let payload,giftFrame,giftKey,shownPercent=0;
+  const photoLoads=new Map();
   const soundtrack=giftMusic(()=>giftFrame);
   const meter=document.getElementById('giftDownload'),bar=meter?.querySelector('progress'),pct=meter?.querySelector('output'),label=meter?.querySelector('label');
   function renderMeter(n,done){
     if(!meter)return;
-    meter.hidden=false;bar.value=n;pct.value=n+'%';
-    label.textContent=done?'礼物已下载':'正在下载礼物';
+    shownPercent=done?100:Math.max(shownPercent,Math.min(99,n));
+    meter.hidden=false;bar.value=shownPercent;pct.value=shownPercent+'%';
+    label.textContent=done?'圣诞树已下载':'正在下载圣诞树';
   }
   const hint='请用这个完整链接在系统浏览器里打开。';
   function update(key,label){status.dataset.stage=key;status.textContent=label;}
+  const sceneName='scene-v13.bin';
   function warmGift(){
     if(payload)return payload;
-    renderMeter(0,false);
-    const track=makeGiftMeter(resourceBytes,renderMeter);
-    const request=Promise.resolve().then(()=>packedGift((...parts)=>{if(payload===request)track(...parts)})).catch(e=>{
-      if(payload===request){payload=undefined;if(meter)meter.hidden=true}throw e;
+    renderMeter(shownPercent,false);
+    const request=getGiftPart(sceneName,undefined,undefined,(name,bytes,done)=>{
+      renderMeter(Math.floor(bytes*100/resourceBytes[sceneName]),done);
+    }).catch(e=>{
+      if(payload===request){payload=undefined;if(meter)meter.hidden=true}
+      throw e;
     });
     payload=request;return request;
   }
+  window.addEventListener('message',e=>{
+    const msg=e.data,from=giftFrame?.contentWindow;
+    if(!giftKey||e.source!==from||msg?.type!=='gift-photo-request'||!Number.isInteger(msg.id)||msg.id<1||msg.id>6)return;
+    const id=msg.id;
+    if(!photoLoads.has(id)){
+      const name='photo-v13-'+id+'.bin';
+      const get=getGiftPart(name).then(p=>decryptPacket(giftKey,p,'holiday-gift-photo-v13-'+id)).then(photoDataUrl);
+      photoLoads.set(id,get);
+      get.catch(()=>{if(photoLoads.get(id)===get)photoLoads.delete(id)});
+    }
+    const reply=src=>{if(from===giftFrame?.contentWindow)from.postMessage({type:'gift-photo-reply',id,src},'*');};
+    photoLoads.get(id).then(reply,()=>reply(null));
+  });
   async function openFrame(html,alternate){
     const f=document.createElement('iframe');
     f.title='圣诞礼物';f.setAttribute('sandbox','allow-scripts allow-modals');f.setAttribute('allow','autoplay');f.referrerPolicy='no-referrer';
@@ -221,7 +206,6 @@ if(typeof document!=='undefined'){
     update('browser','这个浏览器打不开礼物。'+hint);btn.disabled=true;
   }else{
     warmGift().catch(()=>{});
-    soundtrack.warm();
     form.addEventListener('submit',async ev=>{
       ev.preventDefault();if(btn.disabled)return;
       soundtrack.prime();btn.disabled=true;
@@ -235,7 +219,7 @@ if(typeof document!=='undefined'){
         if(meter)meter.hidden=true;
         update('decrypt','正在拆开礼物…');
         let html;
-        try{html=await deadline(unwrap(token,input.value.trim(),data.params,data.cipher,data.patch),9800,'gift-decrypt-timeout')}
+        try{const decoded=await deadline(unwrap(token,input.value.trim(),data),9800,'gift-decrypt-timeout');html=decoded.html;giftKey=decoded.key;}
         catch(e){
           if(e.name==='OperationError')update('answer','答案不对，再试一次。');
           else update('decrypt-error','礼物没能拆开。可以再试一次，或换个浏览器。');
