@@ -3,32 +3,18 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090609">
 <meta name="description" content="打开一只礼盒，看一棵由星尘凝成的圣诞树。">
-<title>雪夜来信 · A Christmas in Dust</title><link rel="stylesheet" href="style.css?v=4.4"><script defer src="tree.js?v=4.4"></script>
+<title>雪夜来信 · A Christmas in Dust</title><link rel="stylesheet" href="style.css?v=5.1"><script defer src="tree.js?v=5.1"></script>
 </head>
 <body>
 <main id="scene">
- <canvas id="art" aria-hidden="true"></canvas><canvas id="ink" aria-label="互动圣诞树：拖动旋转，点按释放星尘"></canvas>
+ <canvas id="art" aria-hidden="true"></canvas><canvas id="ink" tabindex="0" aria-label="互动圣诞树：拖动或按方向键旋转，点按或按回车点亮树枝"></canvas>
  <header><div class="wordmark"><span class="mark">✧</span> 雪夜来信</div><div>NOËL &nbsp; / &nbsp; 25 DEC</div></header>
  <aside id="code" aria-hidden="true"><div class="file"><i></i> snowlight.js</div><div id="scriptLines"></div></aside>
  <section id="greeting" aria-label="圣诞祝福">
  <div class="en">Merry Christmas</div><p class="to">致亲爱的你</p><p>愿这个冬天，温柔比雪先到。<br>愿你所念的人，恰好也在念你。</p><span class="stamp">✦</span>
  </section>
- <div id="gift" aria-hidden="true">
- <svg viewBox="0 0 96 104"><defs>
-  <linearGradient id="front" x1="0" x2="1" y2="1"><stop stop-color="#edbad7"/><stop offset=".42" stop-color="#cd82b2"/><stop offset="1" stop-color="#7d456f"/></linearGradient>
-  <linearGradient id="side" x2="1" y2="1"><stop stop-color="#ae5588"/><stop offset="1" stop-color="#54253e"/></linearGradient>
-  <linearGradient id="stripe" x2="1" y2="1"><stop stop-color="#fff5eb"/><stop offset=".58" stop-color="#ffd4ed"/><stop offset="1" stop-color="#d694bb"/></linearGradient>
- </defs><ellipse cx="48" cy="93" rx="38" ry="7" fill="#b46d9f" opacity=".19"/>
- <path d="M13 46l36 12 34-12v36L49 96 13 82z" fill="url(#front)"/>
- <path d="M49 58l34-12v36L49 96z" fill="url(#side)"/>
- <path d="M23 49l9 3v37l-9-3zm38 4l8-3v38l-8 3z" fill="url(#stripe)" opacity=".88"/>
- <g id="lid"><path d="M10 44l38-16 38 16-37 16z" fill="#ecc2d9"/><path d="M10 44l39 16v11L10 56z" fill="url(#front)"/><path d="M49 60l37-16v12L49 71z" fill="#925278"/>
- <path d="M22 39l38 16 10-4-39-16zm36-6L21 49l9 4 38-16z" fill="url(#stripe)"/>
- <path d="M47 42C13 35 20 11 33 19c9 5 13 15 14 23Zm2 0c30-7 28-30 15-24-9 4-14 15-15 24Z" fill="none" stroke="#fff1ed" stroke-width="3.2" stroke-linejoin="round"/>
- <path d="m49 42-15 12m15-12 15 12" stroke="#fff1ed" stroke-width="3" stroke-linecap="round"/></g></svg>
- </div>
  <div class="dock">
- <p id="gesture">拖动旋转 · 轻点树身释放星尘</p>
+ <p id="gesture">拖动旋转 · 点一枝，光会沿树身传开</p>
  <div class="controls" role="group" aria-label="场景控制">
  <button id="particles" type="button" aria-pressed="true">星尘</button>
  <button id="ascii" type="button" aria-pressed="false">ASCII</button>
