@@ -8,3 +8,6 @@ dialog{width:min(410px,calc(100% - 36px));border:1px solid #c59463;border-radius
 @media(max-width:600px){.frame{inset:9px}.brand{letter-spacing:.12em}header,footer{left:22px;right:22px}header{top:calc(21px + var(--safe-top))}footer{bottom:calc(18px + var(--safe-bottom))}.hero{top:clamp(59px,11vh,91px)}.hero h1{font-size:44px}.controls{bottom:calc(44px + var(--safe-bottom))}}
 @media(max-height:630px){.hero{top:51px}.hero h1{font-size:32px}.hero p{margin-bottom:5px}.subtitle{margin-top:6px}.controls{bottom:calc(27px + var(--safe-bottom))}.controls p{margin-bottom:7px}footer span:first-child{display:none}}
 @media(max-height:500px) and (min-width:670px){.hero{top:33%;right:auto;left:6%;width:26%}.controls{bottom:38%;left:auto;right:6%;width:26%}}
+
+@media(max-width:520px){.toolbar{gap:6px}.toolbar .icon{width:44px;height:44px}.modes button{min-width:56px;min-height:38px;padding:0 11px}.controls p{font-size:12.5px;letter-spacing:.03em}}
+@media(max-width:350px){.toolbar{gap:4px}.toolbar .icon{width:41px;height:44px}.modes button{min-width:50px;padding:0 9px}.edition{letter-spacing:.095em}}
