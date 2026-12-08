@@ -5,11 +5,71 @@ async function derive(token, answer, salt) {
   const seed=await crypto.subtle.importKey('raw',enc.encode(token+':'+answer),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},seed,{name:'AES-GCM',length:256},false,['decrypt']);
 }
-async function unwrap(token, answer, params, cipher) {
-  const key=await derive(token,answer,from64(params.salt));
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(params.iv),additionalData:enc.encode('holiday-gift-v1')},key,cipher);
+async function patchTree(key, packet) {
+  const bytes=new Uint8Array(packet);
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v2')},key,bytes.slice(12));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
+async function unwrap(token, answer, params, cipher, patch) {
+  const key=await derive(token,answer,from64(params.salt));
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(params.iv),additionalData:enc.encode('holiday-gift-v1')},key,cipher);
+  const html=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const script=await patchTree(key,patch);
+  const marker='</script>\n<script>\n';
+  const start=html.indexOf(marker,html.indexOf('id="gift-assets"'));
+  const end=html.lastIndexOf('</script>');
+  if(start<0||end<=start)throw new Error('gift structure');
+  return (html.slice(0,start+marker.length)+script+html.slice(end)).replace('<html lang="zh-CN">','<html lang="zh-CN" data-hosted-gift>');
+}
+function giftMusic(frame) {
+  let audio, clip, source, decode, at=0, offset=0, muted=false, authorized=false;
+  const state=()=> {
+    const f=frame();
+    document.documentElement.dataset.giftMusic=source?'playing':'paused';
+    f?.contentWindow?.postMessage({type:'gift-audio-state',muted,playing:Boolean(source)},'*');
+  };
+  const stop=()=>{
+    if(source){
+      offset=(offset+Math.max(0,audio.currentTime-at))%clip.duration;
+      source.stop();source.disconnect();source=null;
+    }
+    state();
+  };
+  const play=()=>{
+    if(!authorized||muted||document.hidden||source||!clip||audio.state!=='running'){state();return}
+    const node=audio.createBufferSource(),gain=audio.createGain();
+    node.buffer=clip;node.loop=true;gain.gain.value=.57;
+    node.connect(gain);gain.connect(audio.destination);
+    at=audio.currentTime;node.start(0,offset);source=node;state();
+  };
+  // Called synchronously inside the real submit gesture, before awaiting decryption.
+  function prime(){
+    const Context=window.AudioContext||window.webkitAudioContext;
+    if(!Context)return;
+    try{
+      if(!audio){audio=new Context();audio.addEventListener('statechange',play)}
+      audio.resume().then(play,()=>{});
+    }catch{}
+  }
+  function enable(){
+    authorized=true;
+    if(audio&&!decode){
+      decode=fetch('../audio/piano.mp3',{credentials:'omit',referrerPolicy:'no-referrer'})
+        .then(r=>{if(!r.ok)throw Error('music');return r.arrayBuffer()})
+        .then(b=>audio.decodeAudioData(b)).then(b=>{clip=b;play()})
+        .catch(()=>{decode=null;state()});
+    }
+    play();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else play()});
+  window.addEventListener('message',e=>{
+    if(e.source!==frame()?.contentWindow||!authorized||e.data?.type!=='gift-audio-set')return;
+    muted=Boolean(e.data.muted);if(muted)stop();else{prime();enable()}
+  });
+  window.addEventListener('pagehide',stop);
+  return {prime,enable};
+}
+
 if(typeof document!=='undefined'){
   const form=document.querySelector('form'), input=form.querySelector('input'), btn=form.querySelector('button'), status=document.querySelector('[role=status]');
   const main=document.querySelector('main');
@@ -26,31 +86,33 @@ if(typeof document!=='undefined'){
     if(!r.ok)throw new Error('network');
     return name.endsWith('.json')?r.json():r.arrayBuffer();
   }
-  let payload;
+  let payload, giftFrame;
+  const soundtrack=giftMusic(()=>giftFrame);
   async function load() {
     const params=await get('params.json');
     if(!Number.isInteger(params.count)||params.count<1||params.count>20)throw new Error('bad payload');
-    const chunks=await Promise.all(Array.from({length:params.count},(_,i)=>get('card-'+i+'.bin')));
+    const [patch,...chunks]=await Promise.all([get('tree-v2.bin'),...Array.from({length:params.count},(_,i)=>get('card-'+i+'.bin'))]);
     const cipher=new Uint8Array(chunks.reduce((n,b)=>n+b.byteLength,0));
     let offset=0;
     for(const buf of chunks){cipher.set(new Uint8Array(buf),offset);offset+=buf.byteLength}
-    return {params,cipher};
+    return {params,cipher,patch};
   }
   if(!/^[A-Za-z0-9_-]{32}$/.test(token)){
     status.textContent='这个链接不完整，请从收到的消息里重新打开。';btn.disabled=true;input.disabled=true;
   } else form.addEventListener('submit',async ev=>{
     ev.preventDefault(); if(btn.disabled)return;
     if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream){status.textContent='请复制完整链接，用较新的浏览器打开。';return}
+    soundtrack.prime();
     btn.disabled=true;status.textContent='正在拆开礼物…';
     try{
       try {payload??=load();await payload} catch(e){payload=undefined;status.textContent='礼物还没载入，请再试一次。';return}
-      const {params,cipher}=await payload;
+      const {params,cipher,patch}=await payload;
       let html;
-      try {html=await unwrap(token,input.value.trim(),params,cipher)}
+      try {html=await unwrap(token,input.value.trim(),params,cipher,patch)}
       catch(e){status.textContent=e.name==='OperationError'?'答案不对，再试一次。':'礼物暂时打不开，请换个浏览器再试。';input.focus();input.select();return}
-      const f=document.createElement('iframe');
+      const f=document.createElement('iframe');giftFrame=f;
       f.title='圣诞礼物';f.setAttribute('sandbox','allow-scripts allow-modals');f.setAttribute('allow','autoplay');f.referrerPolicy='no-referrer';
-      f.addEventListener('load',()=>{f.classList.add('ready');main.remove();f.focus()},{once:true});
+      f.addEventListener('load',()=>{f.classList.add('ready');main.remove();f.focus();soundtrack.enable()},{once:true});
       input.value='';f.srcdoc=html;document.body.append(f);
     }finally {btn.disabled=false}
   });
