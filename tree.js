@@ -1042,7 +1042,7 @@ let closeClock=0;
 function openNote(){
  if(note.open)return;
  note.dataset.motion=still?'open':'opening';note.showModal();
- unlockSound().then(ok=>{if(ok&&note.open&&note.dataset.motion!=='closing')cue('paper',.85,{maxWait:420});});
+ unlockSound().then(ok=>{if(ok&&note.open&&note.dataset.motion!=='closing')cue('paper',.85,{maxWait:760,guard:()=>note.open&&note.dataset.motion!=='closing'});});
 }
 function closeNote(){
  if(!note.open||note.dataset.motion==='closing')return;
@@ -1155,7 +1155,7 @@ function cue(id,volume,options={}){
  if(muted||!enabled||!ac||ac.state!=='running'||document.hidden||!decoded[id])return;
  const begin=performance.now();
  decoded[id].then(buffer=>{
-  if(!buffer||!enabled||muted||document.hidden||performance.now()-begin>(options.maxWait??245)||started.size>=6)return;
+  if(!buffer||!enabled||muted||document.hidden||(options.guard&&!options.guard())||performance.now()-begin>(options.maxWait??245)||started.size>=6)return;
   const offset=options.offset??0,duration=Math.min(options.duration??buffer.duration,buffer.duration-offset);
   if(duration<.035)return;
   const node=ac.createBufferSource(), gain=ac.createGain();node.buffer=buffer;
