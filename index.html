@@ -1,41 +1,43 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070d19">
-<meta name="description" content="在最长的冬夜，用光点与字符点亮一棵圣诞树。">
-<title>雪夜来信 · 粒子艺术圣诞树</title>
-<link rel="stylesheet" href="style.css?v=3">
-<script defer src="tree.js?v=3"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090609">
+<meta name="description" content="打开一只礼盒，看一棵由星尘凝成的圣诞树。">
+<title>雪夜来信 · A Christmas in Dust</title><link rel="stylesheet" href="style.css?v=4.4"><script defer src="tree.js?v=4.4"></script>
 </head>
 <body>
-<main>
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="frame" aria-hidden="true"></div>
-  <header><a class="brand" href="./" aria-label="雪夜来信首页"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1v22M1 12h22M5 5l14 14m0-14L5 19" stroke="currentColor" stroke-width="1.05"/><circle cx="12" cy="12" r="4" fill="#10172a" stroke="currentColor"/></svg><span>雪夜来信</span></a><span class="edition">WINTER · 2026</span></header>
-  <div class="hero"><p>N O Ë L &nbsp; · &nbsp; 2 5</p><h1>雪夜来信</h1><div class="subtitle">把一束冬夜的光，留给你。</div></div>
-  <div class="controls">
-    <p id="hint">拖动树身旋转 <span>·</span> 轻触树身释放星尘</p>
-    <div class="toolbar">
-      <div class="modes" role="group" aria-label="树的显示模式">
-        <button id="particles" type="button" aria-pressed="true">粒子</button><button id="ascii" type="button" aria-pressed="false">ASCII</button>
-      </div>
-      <button id="spark" type="button" class="icon" aria-label="释放星尘" title="释放星尘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c0 5 2 7 7 9-5 1-7 3-7 9-1-6-3-8-8-9 5-2 7-4 8-9Zm7 1v5m-2.5-2.5h5"/></svg></button>
-      <button id="pause" type="button" class="icon" aria-label="暂停动效" title="暂停动效"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M9 6v12m6-12v12"/></svg></button>
-      <button id="replay" type="button" class="icon" aria-label="重播开场" title="重播开场"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="introHead" d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6"/></svg></button>
-      <button id="letter" type="button" class="icon" aria-label="打开圣诞来信" title="打开来信"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="m5 8 7 5 7-5"/></svg></button>
-    </div>
-  </div>
-  <footer aria-hidden="true"><span>THE LONGEST NIGHT, THE SOFTEST LIGHT.</span><span>✦</span></footer>
-  <p id="status" class="sr" aria-live="polite"></p>
-  <noscript>请启用 JavaScript，点亮这棵圣诞树。</noscript>
+<main id="scene">
+ <canvas id="art" aria-hidden="true"></canvas><canvas id="ink" aria-label="互动圣诞树：拖动旋转，点按释放星尘"></canvas>
+ <header><div class="wordmark"><span class="mark">✧</span> 雪夜来信</div><div>NOËL &nbsp; / &nbsp; 25 DEC</div></header>
+ <aside id="code" aria-hidden="true"><div class="file"><i></i> snowlight.js</div><div id="scriptLines"></div></aside>
+ <section id="greeting" aria-label="圣诞祝福">
+ <div class="en">Merry Christmas</div><p class="to">致亲爱的你</p><p>愿这个冬天，温柔比雪先到。<br>愿你所念的人，恰好也在念你。</p><span class="stamp">✦</span>
+ </section>
+ <div id="gift" aria-hidden="true">
+ <svg viewBox="0 0 96 104"><defs>
+  <linearGradient id="front" x1="0" x2="1" y2="1"><stop stop-color="#edbad7"/><stop offset=".42" stop-color="#cd82b2"/><stop offset="1" stop-color="#7d456f"/></linearGradient>
+  <linearGradient id="side" x2="1" y2="1"><stop stop-color="#ae5588"/><stop offset="1" stop-color="#54253e"/></linearGradient>
+  <linearGradient id="stripe" x2="1" y2="1"><stop stop-color="#fff5eb"/><stop offset=".58" stop-color="#ffd4ed"/><stop offset="1" stop-color="#d694bb"/></linearGradient>
+ </defs><ellipse cx="48" cy="93" rx="38" ry="7" fill="#b46d9f" opacity=".19"/>
+ <path d="M13 46l36 12 34-12v36L49 96 13 82z" fill="url(#front)"/>
+ <path d="M49 58l34-12v36L49 96z" fill="url(#side)"/>
+ <path d="M23 49l9 3v37l-9-3zm38 4l8-3v38l-8 3z" fill="url(#stripe)" opacity=".88"/>
+ <g id="lid"><path d="M10 44l38-16 38 16-37 16z" fill="#ecc2d9"/><path d="M10 44l39 16v11L10 56z" fill="url(#front)"/><path d="M49 60l37-16v12L49 71z" fill="#925278"/>
+ <path d="M22 39l38 16 10-4-39-16zm36-6L21 49l9 4 38-16z" fill="url(#stripe)"/>
+ <path d="M47 42C13 35 20 11 33 19c9 5 13 15 14 23Zm2 0c30-7 28-30 15-24-9 4-14 15-15 24Z" fill="none" stroke="#fff1ed" stroke-width="3.2" stroke-linejoin="round"/>
+ <path d="m49 42-15 12m15-12 15 12" stroke="#fff1ed" stroke-width="3" stroke-linecap="round"/></g></svg>
+ </div>
+ <div class="dock">
+ <p id="gesture">拖动旋转 · 轻点树身释放星尘</p>
+ <div class="controls" role="group" aria-label="场景控制">
+ <button id="particles" type="button" aria-pressed="true">星尘</button>
+ <button id="ascii" type="button" aria-pressed="false">ASCII</button>
+ <span class="sep"></span>
+ <button id="replay" type="button">跳过开场</button>
+ <button id="pause" type="button" aria-label="暂停动效" title="暂停动效"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M9 6v12m6-12v12"/></svg></button>
+ <button id="letter" type="button" aria-label="打开圣诞来信" title="打开来信"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="m5 8 7 5 7-5"/></svg></button>
+ </div></div>
+ <p id="status" class="sr" aria-live="polite"></p><noscript>请启用 JavaScript 查看雪夜来信。</noscript>
 </main>
-<dialog id="note" aria-labelledby="noteTitle">
-  <form method="dialog"><button aria-label="关闭来信" class="close">×</button></form>
-  <div class="wax" aria-hidden="true">✦</div><p class="noteTag">A LETTER FROM THE SNOW</p>
-  <h2 id="noteTitle">圣诞快乐</h2>
-  <p class="blessing">愿你这一年的辛苦，<br>都在今晚找到一处暖和的落脚点。</p>
-</dialog>
-</body>
-</html>
+<dialog id="note" aria-labelledby="greetTitle"><form method="dialog"><button aria-label="关闭来信" class="close">×</button></form><span class="stamp">✧</span><div class="en">Merry Christmas</div><h2 id="greetTitle">致亲爱的你</h2><p>愿这个冬天，温柔比雪先到。<br>愿你所念的人，恰好也在念你。</p></dialog>
+</body></html>
