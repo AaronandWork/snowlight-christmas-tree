@@ -3,23 +3,18 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090609">
 <meta name="description" content="打开一只礼盒，看一棵由星尘凝成的圣诞树。">
-<title>雪夜来信 · A Christmas in Dust</title><link rel="stylesheet" href="style.css?v=6.1"><script defer src="tree.js?v=6.1"></script>
+<title>雪夜来信 · A Christmas in Dust</title><link rel="stylesheet" href="style.css?v=7.0"><script defer src="tree.js?v=7.0"></script>
 </head>
 <body>
 <main id="scene">
- <canvas id="art" aria-hidden="true"></canvas><canvas id="ink" tabindex="0" aria-label="互动圣诞树：开场也可拖动或按方向键控制镜头，点按或按回车点亮星尘"></canvas>
- <header><div class="wordmark"><span class="mark">✧</span> 雪夜来信</div><div>NOËL &nbsp; / &nbsp; 25 DEC</div></header>
- <aside id="code" aria-hidden="true"><div class="file"><i></i> snowlight.js</div><div id="scriptLines"></div></aside>
+ <canvas id="art" aria-hidden="true"></canvas><canvas id="ink" tabindex="0" aria-label="互动圣诞树：拖动或用方向键转动镜头，点树点亮枝条，点背景拨动星空，回车点亮树枝"></canvas>
+ <header><div class="wordmark"><span class="mark">✧</span> 雪夜来信</div></header>
  <section id="greeting" aria-label="圣诞祝福">
- <div class="en">Merry Christmas</div><p class="to">致亲爱的你</p><p>愿这个冬天，温柔比雪先到。<br>愿你所念的人，恰好也在念你。</p><span class="stamp">✦</span>
+ <div class="en">Merry Christmas</div><p class="to">致亲爱的你</p>
  </section>
  <div class="dock">
- <p id="gesture">拖动旋转 · 点一枝，光会沿树身传开</p>
  <div class="controls" role="group" aria-label="场景控制">
- <button id="particles" type="button" aria-pressed="true">星尘</button>
- <button id="ascii" type="button" aria-pressed="false">ASCII</button>
- <span class="sep"></span>
- <button id="replay" type="button">跳过开场</button>
+ <button id="replay" type="button" aria-label="跳过开场">跳过</button>
  <button id="pause" type="button" aria-label="暂停动效" title="暂停动效"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M9 6v12m6-12v12"/></svg></button>
  <button id="letter" type="button" aria-label="打开圣诞来信" title="打开来信"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="m5 8 7 5 7-5"/></svg></button>
  </div></div>
