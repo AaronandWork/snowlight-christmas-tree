@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b080c">
+<title>打开一份圣诞礼物</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif;background:#0b080c;color:#f7e7ef}
+*{box-sizing:border-box}body{margin:0}
+main{display:grid;min-height:100vh;min-height:100svh;place-items:center;padding:24px;background:
+radial-gradient(ellipse at 58% 31%,#31132488,transparent 48%),
+radial-gradient(ellipse at 31% 74%,#24183388,transparent 48%),#0b080c}
+i{position:fixed;width:2px;height:2px;background:#f3cedd;box-shadow:0 0 8px #ff9ac0;border-radius:50%;pointer-events:none;animation:blink 3s ease-in-out infinite alternate}
+@keyframes blink{to{opacity:.17;transform:translateY(-4px)}}
+section{position:relative;width:min(100%,360px);text-align:center}
+.kicker{display:block;margin:14px 0 28px;color:#c9a7b6;font:11px Georgia,serif;letter-spacing:.4em}
+h1{font:400 clamp(22px,5.2vw,30px)/1.5 "Songti SC",Georgia,serif;margin:0 0 25px;letter-spacing:.06em}
+svg{display:block;width:58px;height:56px;margin:auto;filter:drop-shadow(0 0 12px #d380a981)}
+form{display:flex;align-items:center;gap:8px;padding:5px;border:1px solid #9f64775c;border-radius:100px;background:#170e17dc}
+input,button{font:inherit;min-height:46px;border-radius:100px;border:0}input{width:100%;min-width:0;padding:0 15px;background:transparent;color:#fff6fa;letter-spacing:.15em}button{flex:none;padding:0 19px;background:#ecc9d9;color:#2a1421;cursor:pointer}
+:focus-visible{outline:2px solid #ffb9da;outline-offset:3px}button:disabled{opacity:.72}p{min-height:2em;color:#e6a9bf;font-size:13px;margin:12px 0 0}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#090609;opacity:0;transition:opacity .45s ease}iframe.ready{opacity:1}
+@media(prefers-reduced-motion:reduce){i{animation:none}iframe{transition:none}}
+</style>
+<script src="./unlock.js" defer></script>
+</head>
+<body>
+<main>
+<section aria-labelledby="question">
+<svg aria-hidden="true" viewBox="0 0 64 60" fill="none"><path d="M32 52S5 35 5 19C5 5 22 3 32 17 42 3 59 5 59 19c0 16-27 33-27 33Z" stroke="#efb4cf" stroke-width="1.3"/><path d="M32 27v15m-7.5-7.5h15" stroke="#fff2f8" stroke-linecap="round"/><circle cx="32" cy="34.5" r="2.5" fill="#fff2f8"/></svg>
+<span class="kicker">A CHRISTMAS GIFT</span>
+<h1 id="question">cmx的生日是什么时候？</h1>
+<form autocomplete="off"><input aria-label="生日答案" placeholder="月日 · 四位数字" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required><button type="submit">打开礼物</button></form>
+<p role="status"></p><noscript>请启用 JavaScript 后再打开。</noscript>
+</section>
+</main>
+</body>
+</html>
