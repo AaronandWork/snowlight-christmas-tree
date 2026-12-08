@@ -83,24 +83,58 @@ function deadline(p,ms,label){
   let timer;
   return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),ms)})]).finally(()=>clearTimeout(timer));
 }
-async function getGiftPart(name,limits=[8500,10500],fetcher=fetch){
+
+const resourceBytes=Object.freeze({"card-0.bin":240000,"card-1.bin":240000,"card-2.bin":240000,"card-3.bin":240000,"card-4.bin":235321,"params.json":74,"tree-v7.bin":24205});
+function makeGiftMeter(sizes,render){
+  const keys=Object.keys(sizes),total=keys.reduce((s,k)=>s+sizes[k],0),bytes={};
+  const finished=new Set();
+  return (name,n,done)=>{
+    if(!Object.prototype.hasOwnProperty.call(sizes,name))return;
+    bytes[name]=Math.min(n,sizes[name]);
+    if(done)finished.add(name);else finished.delete(name);
+    const all=finished.size===keys.length;
+    const count=keys.reduce((s,k)=>s+(bytes[k]||0),0);
+    render(all?100:Math.min(99,Math.floor(count*100/total)),all);
+  };
+}
+async function readGiftBody(name,r,report){
+  if(name.endsWith('.json')){const v=await r.json();report(name,resourceBytes[name],true);return v}
+  if(!r.body||typeof r.body.getReader!=='function'){
+    const v=await r.arrayBuffer();report(name,v.byteLength,true);return v;
+  }
+  const reader=r.body.getReader(),chunks=[];let size=0;
+  try{
+    for(;;){
+      const p=await reader.read();if(p.done)break;
+      if(!p.value?.byteLength)continue;
+      chunks.push(p.value);size+=p.value.byteLength;report(name,size,false);
+    }
+  }finally{reader.releaseLock();}
+  const v=new Uint8Array(size);let offset=0;
+  for(const c of chunks){v.set(c,offset);offset+=c.byteLength}
+  report(name,size,true);return v.buffer;
+}
+async function getGiftPart(name,limits=[8500,10500],fetcher=fetch,report=()=>{}){
+
   for(let i=0;i<limits.length;i++){
     const ctrl=new AbortController();
+    report(name,0,false);
     try{
       return await deadline((async()=>{
         const r=await fetcher('./'+name,{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:i?'reload':'default'});
         if(!r.ok)throw new Error('gift-http');
-        return name.endsWith('.json')?await r.json():await r.arrayBuffer();
+        return await readGiftBody(name,r,report);
       })(),limits[i],'gift-network-timeout');
     }catch(e){
       if(i===limits.length-1)throw e;
     }finally{ctrl.abort()}
   }
 }
-async function packedGift(){
-  const params=await getGiftPart('params.json');
+async function packedGift(report){
+  const part=name=>getGiftPart(name,undefined,undefined,report);
+  const params=await part('params.json');
   if(!Number.isInteger(params.count)||params.count<1||params.count>12)throw new Error('bad payload');
-  const [patch,...chunks]=await Promise.all([getGiftPart('tree-v7.bin'),...Array.from({length:params.count},(_,i)=>getGiftPart('card-'+i+'.bin'))]);
+  const [patch,...chunks]=await Promise.all([part('tree-v7.bin'),...Array.from({length:params.count},(_,i)=>part('card-'+i+'.bin'))]);
   const length=chunks.reduce((n,b)=>n+b.byteLength,0);
   if(length<1024||length>8*1024*1024||patch.byteLength<28)throw new Error('bad payload');
   const cipher=new Uint8Array(length);
@@ -120,11 +154,20 @@ if(typeof document!=='undefined'){
   const token=location.hash.slice(1);
   let payload,giftFrame;
   const soundtrack=giftMusic(()=>giftFrame);
+  const meter=document.getElementById('giftDownload'),bar=meter.querySelector('progress'),pct=meter.querySelector('output'),label=meter.querySelector('label');
+  function renderMeter(n,done){
+    meter.hidden=false;bar.value=n;pct.value=n+'%';
+    label.textContent=done?'礼物已下载':'正在下载礼物';
+  }
   const hint='请用这个完整链接在系统浏览器里打开。';
   function update(key,label){status.dataset.stage=key;status.textContent=label;}
   function warmGift(){
     if(payload)return payload;
-    const request=packedGift().catch(e=>{if(payload===request)payload=undefined;throw e});
+    renderMeter(0,false);
+    const track=makeGiftMeter(resourceBytes,renderMeter);
+    const request=packedGift((...parts)=>{if(payload===request)track(...parts)}).catch(e=>{
+      if(payload===request){payload=undefined;meter.hidden=true}throw e;
+    });
     payload=request;return request;
   }
   async function openFrame(html,alternate){
@@ -166,8 +209,9 @@ if(typeof document!=='undefined'){
       try {
         let data;
         try{data=await deadline(warmGift(),23800,'gift-network-timeout');}
-        catch{payload=undefined;update('network-error','礼物没传过来。检查网络后可再点一次「打开礼物」。');return}
+        catch{payload=undefined;meter.hidden=true;update('network-error','礼物没传过来。检查网络后可再点一次「打开礼物」。');return}
         finally{clearTimeout(networkHint);}
+        meter.hidden=true;
         update('decrypt','正在拆开礼物…');
         let html;
         try{html=await deadline(unwrap(token,input.value.trim(),data.params,data.cipher,data.patch),9800,'gift-decrypt-timeout')}
