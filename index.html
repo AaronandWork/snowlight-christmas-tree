@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070d19">
+<meta name="description" content="在最长的冬夜，用光点与字符点亮一棵圣诞树。">
+<title>雪夜来信 · 粒子艺术圣诞树</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="tree.js"></script>
+</head>
+<body>
+<main>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="frame" aria-hidden="true"></div>
+  <header><a class="brand" href="./" aria-label="雪夜来信首页"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1v22M1 12h22M5 5l14 14m0-14L5 19" stroke="currentColor" stroke-width="1.05"/><circle cx="12" cy="12" r="4" fill="#10172a" stroke="currentColor"/></svg><span>雪夜来信</span></a><span class="edition">WINTER · 2026</span></header>
+  <div class="hero"><p>N O Ë L &nbsp; · &nbsp; 2 5</p><h1>雪夜来信</h1><div class="subtitle">把一束冬夜的光，留给你。</div></div>
+  <div class="controls">
+    <p id="hint">拖动树身旋转 <span>·</span> 轻触树身释放星尘</p>
+    <div class="toolbar">
+      <div class="modes" role="group" aria-label="树的显示模式">
+        <button id="particles" type="button" aria-pressed="true">粒子</button><button id="ascii" type="button" aria-pressed="false">ASCII</button>
+      </div>
+      <button id="spark" type="button" class="icon" aria-label="释放星尘" title="释放星尘"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c0 5 2 7 7 9-5 1-7 3-7 9-1-6-3-8-8-9 5-2 7-4 8-9Zm7 1v5m-2.5-2.5h5"/></svg></button>
+      <button id="pause" type="button" class="icon" aria-label="暂停动效" title="暂停动效"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="pauseIcon" d="M9 6v12m6-12v12"/></svg></button>
+      <button id="letter" type="button" class="icon" aria-label="打开圣诞来信" title="打开来信"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="m5 8 7 5 7-5"/></svg></button>
+    </div>
+  </div>
+  <footer aria-hidden="true"><span>THE LONGEST NIGHT, THE SOFTEST LIGHT.</span><span>✦</span></footer>
+  <p id="status" class="sr" aria-live="polite"></p>
+  <noscript>请启用 JavaScript，点亮这棵圣诞树。</noscript>
+</main>
+<dialog id="note" aria-labelledby="noteTitle">
+  <form method="dialog"><button aria-label="关闭来信" class="close">×</button></form>
+  <div class="wax" aria-hidden="true">✦</div><p class="noteTag">A LETTER FROM THE SNOW</p>
+  <h2 id="noteTitle">圣诞快乐</h2>
+  <p class="blessing">愿你这一年的辛苦，<br>都在今晚找到一处暖和的落脚点。</p>
+</dialog>
+</body>
+</html>
