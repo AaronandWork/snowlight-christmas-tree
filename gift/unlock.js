@@ -7,7 +7,7 @@ async function derive(token, answer, salt) {
 }
 async function patchTree(key, packet) {
   const bytes=new Uint8Array(packet);
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v5')},key,bytes.slice(12));
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v6')},key,bytes.slice(12));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
 async function unwrap(token, answer, params, cipher, patch) {
@@ -100,7 +100,7 @@ if(typeof document!=='undefined'){
   async function load() {
     const params=await get('params.json');
     if(!Number.isInteger(params.count)||params.count<1||params.count>20)throw new Error('bad payload');
-    const [patch,...chunks]=await Promise.all([get('tree-v5.bin'),...Array.from({length:params.count},(_,i)=>get('card-'+i+'.bin'))]);
+    const [patch,...chunks]=await Promise.all([get('tree-v6.bin'),...Array.from({length:params.count},(_,i)=>get('card-'+i+'.bin'))]);
     const cipher=new Uint8Array(chunks.reduce((n,b)=>n+b.byteLength,0));
     let offset=0;
     for(const buf of chunks){cipher.set(new Uint8Array(buf),offset);offset+=buf.byteLength}
