@@ -7,7 +7,7 @@ async function derive(token, answer, salt) {
 }
 async function patchTree(key, packet) {
   const bytes=new Uint8Array(packet);
-  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v10')},key,bytes.slice(12));
+  const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:enc.encode('holiday-gift-tree-v9')},key,bytes.slice(12));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
 async function unwrap(token, answer, params, cipher, patch) {
@@ -84,7 +84,7 @@ function deadline(p,ms,label){
   return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label)),ms)})]).finally(()=>clearTimeout(timer));
 }
 
-const resourceBytes=Object.freeze({"card-0.bin":240000,"card-1.bin":240000,"card-2.bin":240000,"card-3.bin":240000,"card-4.bin":235321,"params.json":74,"tree-v10.bin":24318});
+const resourceBytes=Object.freeze({"card-0.bin":240000,"card-1.bin":240000,"card-2.bin":240000,"card-3.bin":240000,"card-4.bin":235321,"params.json":74,"tree-v9.bin":24169});
 function makeGiftMeter(sizes,render){
   const keys=Object.keys(sizes),total=keys.reduce((s,k)=>s+sizes[k],0),bytes={};
   const finished=new Set();
@@ -136,7 +136,7 @@ async function packedGift(report){
   const part=name=>getGiftPart(name,undefined,undefined,report);
   const params=await part('params.json');
   if(!Number.isInteger(params.count)||params.count<1||params.count>12)throw new Error('bad payload');
-  const [patch,...chunks]=await Promise.all([part('tree-v10.bin'),...Array.from({length:params.count},(_,i)=>part('card-'+i+'.bin'))]);
+  const [patch,...chunks]=await Promise.all([part('tree-v9.bin'),...Array.from({length:params.count},(_,i)=>part('card-'+i+'.bin'))]);
   const length=chunks.reduce((n,b)=>n+b.byteLength,0);
   if(length<1024||length>8*1024*1024||patch.byteLength<28)throw new Error('bad payload');
   const cipher=new Uint8Array(length);
