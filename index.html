@@ -2,35 +2,34 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090609">
-<meta name="description" content="打开一只礼盒，看一棵由星尘凝成的圣诞树。">
-<link rel="preload" href="audio/paper.mp3?v=10" as="fetch" crossorigin="anonymous">
+<meta name="description" content="看星尘从夜色里聚成一棵圣诞树。">
 <link rel="preload" href="audio/wind-chimes.mp3?v=10" as="fetch" crossorigin="anonymous">
-<title>雪夜来信 · A Christmas in Dust</title><link rel="stylesheet" href="style.css?v=10.2"><script defer src="tree.js?v=10.2"></script>
+<title>Merry Christmas</title><link rel="stylesheet" href="style.css?v=11.1"><script defer src="tree.js?v=11.1"></script>
 </head>
 <body>
+<audio id="music" src="audio/piano.mp3?v=11" preload="metadata" loop hidden></audio>
 <main id="scene">
  <canvas id="art" aria-hidden="true"></canvas><canvas id="ink" tabindex="0" aria-label="互动圣诞树：拖动或用方向键转动镜头，点树点亮枝条，点背景拨动星空，回车点亮树枝"></canvas>
- <header><div class="wordmark"><span class="mark">✧</span> 雪夜来信</div></header>
- <button id="sound" type="button" aria-label="开启音效" aria-pressed="false" data-sound="off"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9h4l4.5-4v14L8 15H4z"/><path class="sound-waves" d="M16 9a4.2 4.2 0 0 1 0 6m2.7-8.5a7.5 7.5 0 0 1 0 11"/><path class="sound-slash" d="m16 10 5 5m0-5-5 5"/></svg></button>
+ <button id="sound" type="button" aria-label="开启声音" aria-pressed="false" data-sound="off"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9h4l4.5-4v14L8 15H4z"/><path class="sound-waves" d="M16 9a4.2 4.2 0 0 1 0 6m2.7-8.5a7.5 7.5 0 0 1 0 11"/><path class="sound-slash" d="m16 10 5 5m0-5-5 5"/></svg></button>
  <section id="greeting" aria-label="圣诞祝福">
  <div class="en">Merry Christmas</div><p class="to">致亲爱的你</p>
  </section>
  <nav id="dock" class="dock" data-replay="hidden" aria-label="场景控制">
- <button id="replay" type="button" aria-label="重播开场" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.3 11.7A7.3 7.3 0 1 1 12 4.4a7.1 7.1 0 0 1 5.4 2.45l1.6 1.76M110.2 3.8v4.9h-4.8"/></svg><span>重播</span></button>
+ <button id="replay" type="button" aria-label="重播开场" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.3 11.7A7.3 7.3 0 1 1 12 4.4a7.1 7.1 0 0 1 5.4 2.45l1.6 1.76M111.1 3.8v4.9h-4.8"/></svg><span>重播</span></button>
  <span class="dock-jewel" aria-hidden="true">✧</span>
- <button id="letter" type="button" aria-label="打开圣诞来信"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 6.4h16.8v11.2H3.6zM4 6.9l8 6 8-6"/></svg><span>来信</span></button>
+ <button id="letter" type="button" aria-label="打开祝福"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1.1 5.8 3.2 7.9 9 9-5.8 1.1-7.9 3.2-9 9-1.1-5.8-3.2-7.9-9-9 5.8-1.1 7.9-3.2 9-9z"/></svg><span>祝福</span></button>
  </nav>
- <p id="status" class="sr" aria-live="polite"></p><noscript>请启用 JavaScript 查看雪夜来信。</noscript>
+ <p id="status" class="sr" aria-live="polite"></p><noscript>请启用 JavaScript 查看粒子圣诞树。</noscript>
 </main>
 <dialog id="note" aria-labelledby="greetTitle">
- <div class="envelope" aria-hidden="true"><i></i><b>✧</b></div>
- <article class="letter-paper">
-  <button id="noteClose" type="button" aria-label="关闭来信" class="close" autofocus>×</button>
-  <div class="letter-copy">
+ <article class="wish-field">
+  <div class="wish-stardust" aria-hidden="true"></div>
+  <button id="noteClose" type="button" aria-label="关闭祝福" class="close" autofocus>×</button>
+  <div class="wish-copy">
    <span class="stamp" aria-hidden="true">✧</span><div class="en">Merry Christmas</div>
    <h2 id="greetTitle">致亲爱的你</h2>
    <p>愿这个冬天，温柔比雪先到。<br>愿你所念的人，恰好也在念你。</p>
-   <span class="paper-end" aria-hidden="true">· ✦ ·</span>
+   <span class="wish-end" aria-hidden="true">· ✦ ·</span>
   </div>
  </article>
 </dialog>
